@@ -2,6 +2,10 @@
 
 Bản demo website bán và học khóa học IELTS trực tuyến, dùng để khách hàng xem và duyệt trước khi làm bản chính thức.
 
+**👉 Xem demo trực tiếp: https://quanganhsu1711-crypto.github.io/skyband-ielts-demo/**
+
+Mở trên máy tính hoặc điện thoại, không cần cài đặt. Đổi vai trò (khách, học viên, giáo viên, quản trị viên) ở thanh "Bản demo" trên cùng.
+
 > "SkyBand IELTS" là tên thương hiệu tạm. Tên, hình ảnh, giáo viên và số liệu trong demo đều là minh họa.
 
 ## Công nghệ
@@ -24,7 +28,7 @@ Bản demo website bán và học khóa học IELTS trực tuyến, dùng để 
 | Quản trị | Danh sách cần tư vấn, người dùng và phân quyền, khóa học, đơn hàng và hoàn tiền, kiểm duyệt bình luận, nhật ký hoạt động |
 | Phân quyền | 4 vai trò: khách, học viên, giáo viên, quản trị viên. Giáo viên chỉ quản lý khóa được phân công |
 
-## Chạy thử trên máy
+## Chạy thử trên máy (dành cho lập trình viên)
 
 Cần cài [Node.js](https://nodejs.org) phiên bản 20 trở lên.
 
@@ -34,6 +38,12 @@ npm run dev
 ```
 
 Mở http://localhost:3000.
+
+Cập nhật website demo trên GitHub Pages sau khi sửa code:
+
+```bash
+npm run deploy:pages
+```
 
 ## Tài khoản demo
 
