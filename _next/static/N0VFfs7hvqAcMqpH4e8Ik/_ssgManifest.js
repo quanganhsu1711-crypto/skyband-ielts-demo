@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fhoc\u002F[slug]","\u002Fkhoa-hoc\u002F[slug]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()
