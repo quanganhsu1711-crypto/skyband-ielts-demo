@@ -1,26 +1,182 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  Hệ thiết kế "bút đỏ của giáo viên".
+  Mực navy = hệ thống (primary), bút đỏ = giáo viên (destructive/pen), bút dạ vàng = đánh dấu & focus.
+  Lexend = giao diện, Literata = bài viết học viên, Patrick Hand = lời phê giáo viên.
+*/
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Lexend", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Lexend", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-hand: "Patrick Hand", "Segoe Print", cursive;
+  --font-mono: ui-monospace, monospace;
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Bảng màu thương hiệu */
+  --color-ink: #13204a;
+  --color-ink-deep: #0c1533;
+  --color-ink-soft: #1d2d64;
+  --color-ink-50: #e6ecf8;
+  --color-pen: #d2263a;
+  --color-pen-dark: #9b1527;
+  --color-pen-soft: #fbe4e7;
+  --color-pen-light: #ff9aa6;
+  --color-hl: #ffe34d;
+  --color-hl-strong: #e9b800;
+  --color-hl-soft: #fff3bf;
+  --color-hl-paper: #fffbe3;
+  --color-tint: #f2f5fa;
+  --color-graphite: #4b5468;
+  --color-line: #dfe4ee;
+  --color-rule: #d5dcec;
+  --color-margin: #f1b9c0;
+  --color-ok: #237a4b;
+  --color-ok-soft: #e1f1e7;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --shadow-paper: 0 30px 50px -28px rgb(19 32 74 / 0.45), 0 2px 6px rgb(19 32 74 / 0.06);
+  --shadow-float: 0 18px 40px -16px rgb(19 32 74 / 0.28);
+  --shadow-lift: 0 24px 48px -28px rgb(19 32 74 / 0.45);
+
+  --animate-wave: wave 0.9s ease-in-out infinite;
+  --animate-blink: blink 1s infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #1c2438;
+  --card: #ffffff;
+  --card-foreground: #1c2438;
+  --popover: #ffffff;
+  --popover-foreground: #1c2438;
+  --primary: #13204a;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f5fa;
+  --secondary-foreground: #13204a;
+  --muted: #f2f5fa;
+  --muted-foreground: #6a7386;
+  --accent: #f2f5fa;
+  --accent-foreground: #13204a;
+  --destructive: #d2263a;
+  --border: #dfe4ee;
+  --input: #c5cddb;
+  --ring: #e9b800;
+}
+
+/* Giấy kẻ dòng: dòng 36px cho tờ bài ở trang chủ, 30px cho bài nộp */
+@utility bg-ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, #d5dcec 35px 36px);
+}
+@utility bg-ruled-sm {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 29px, #d5dcec 29px 30px);
+}
+@utility ruler-track {
+  background-image: linear-gradient(to right, #dfe4ee 1px, transparent 1px);
+  background-size: calc(100% / 9) 100%;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-[15.5px] leading-relaxed text-foreground antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-semibold tracking-tight text-ink;
+  }
+  a {
+    @apply text-ink underline decoration-rule underline-offset-[3px] hover:decoration-pen;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    @apply bg-hl text-ink;
+  }
+  code {
+    @apply rounded bg-tint px-1.5 py-px text-[0.92em];
+  }
+  audio {
+    @apply h-10 max-w-full;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Đánh dấu bút đỏ giáo viên thêm khi chấm bài; số thứ tự hiển thị bằng ::after để không lệch vị trí ký tự */
+.anno {
+  @apply cursor-help rounded-sm bg-hl/60 text-inherit underline decoration-pen decoration-wavy decoration-[1.5px] underline-offset-4;
+}
+.anno::after {
+  content: attr(data-n);
+  @apply ml-0.5 align-super font-hand text-[13px] text-pen;
+}
+.anno[data-active="true"] {
+  @apply bg-hl;
+}
+
+/* Thanh tua video */
+.seek {
+  appearance: none;
+  -webkit-appearance: none;
+  @apply h-[5px] flex-1 cursor-pointer rounded;
+  background: linear-gradient(90deg, var(--color-hl) var(--p, 0%), #2c3a6e var(--p, 0%));
+}
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  @apply size-3.5 rounded-full bg-white;
+}
+.seek::-moz-range-thumb {
+  @apply size-3.5 rounded-full border-0 bg-white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition: none !important;
+  }
 }
