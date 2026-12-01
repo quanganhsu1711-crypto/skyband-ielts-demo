@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkyBand IELTS – Demo website khóa học IELTS
 
-## Getting Started
+Bản demo website bán và học khóa học IELTS trực tuyến, dùng để khách hàng xem và duyệt trước khi làm bản chính thức.
 
-First, run the development server:
+> "SkyBand IELTS" là tên thương hiệu tạm. Tên, hình ảnh, giáo viên và số liệu trong demo đều là minh họa.
+
+## Công nghệ
+
+- **Next.js 15** (App Router) và **TypeScript**
+- **Tailwind CSS v4** cho giao diện
+- **shadcn/ui** (Radix) cho các thành phần: hộp thoại, tab, menu, bảng, thanh trượt, form
+- **Motion** cho chuyển động
+- **Lucide Icons** cho bộ biểu tượng
+
+## Tính năng chính
+
+| Khu vực | Chức năng |
+|---|---|
+| Trang công khai | Trang chủ có tờ bài Writing được chữa bút đỏ, thước band 0–9 để chọn khóa theo trình độ, danh sách khóa học, giáo viên |
+| Bài test đầu vào | 10 câu, ra band ước tính, gợi ý khóa phù hợp, form nhận tư vấn |
+| Mua khóa học | Giỏ hàng, chuyển khoản QR có mã đơn riêng, nút sao chép thông tin, trạng thái chờ ngân hàng xác nhận |
+| Học viên | Dashboard "Tiếp tục học", bài giảng video có tốc độ phát và watermark, hỏi đáp với giáo viên, nộp bài Writing, ghi âm Speaking |
+| Giáo viên | Trả lời câu hỏi, chấm bài theo 4 tiêu chí IELTS, bôi đen đoạn văn để ghi chú bút đỏ ngay trên bài, quản lý bài giảng |
+| Quản trị | Danh sách cần tư vấn, người dùng và phân quyền, khóa học, đơn hàng và hoàn tiền, kiểm duyệt bình luận, nhật ký hoạt động |
+| Phân quyền | 4 vai trò: khách, học viên, giáo viên, quản trị viên. Giáo viên chỉ quản lý khóa được phân công |
+
+## Chạy thử trên máy
+
+Cần cài [Node.js](https://nodejs.org) phiên bản 20 trở lên.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tài khoản demo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Mật khẩu chung: `demo123`. Có thể đổi nhanh vai trò ở thanh "Bản demo" trên cùng website.
 
-## Learn More
+| Vai trò | Email |
+|---|---|
+| Học viên | hocvien@demo.vn |
+| Học viên | hocvien2@demo.vn |
+| Giáo viên | co.lan@demo.vn |
+| Giáo viên | thay.huy@demo.vn |
+| Quản trị viên | admin@demo.vn |
 
-To learn more about Next.js, take a look at the following resources:
+Dữ liệu demo lưu trên trình duyệt của người xem. Nút **Khôi phục** đưa dữ liệu về ban đầu.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Phần sẽ làm thật ở bản chính thức
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Trong demo | Bản chính thức |
+|---|---|
+| Dữ liệu lưu trên trình duyệt | Cơ sở dữ liệu PostgreSQL (Supabase) |
+| Phân quyền kiểm tra trong `src/lib/permissions.ts` | Row Level Security ở tầng cơ sở dữ liệu |
+| Video là slide mô phỏng | Video thật trên Bunny Stream hoặc Cloudflare Stream |
+| Thanh toán QR mô phỏng | PayOS hoặc SePay tự xác nhận giao dịch |
+| Đăng nhập Google chỉ là nút | Google OAuth |
+| Ảnh minh họa tạo bằng AI | Ảnh thật của trung tâm và giáo viên |
 
-## Deploy on Vercel
+## Cấu trúc thư mục
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/                    Các trang (App Router)
+    (site)/               Trang có header và footer
+    (auth)/               Đăng nhập, đăng ký
+    (learn)/hoc/[slug]/   Trang học toàn màn hình
+  components/ui/          Thành phần shadcn/ui
+  components/site/        Khung trang, hình ảnh, học tập, chấm bài
+  components/views/       Nội dung từng trang
+  lib/                    Dữ liệu mẫu, phân quyền, quản lý trạng thái
+public/images/            Ảnh minh họa
+```
