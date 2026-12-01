@@ -1,0 +1,52 @@
+# Quy trình tự động (chưa bật). Muốn mỗi lần đẩy code là website tự cập nhật:
+#   1. Chạy: gh auth refresh -s workflow   (đăng nhập xác nhận trên trình duyệt)
+#   2. Chép file này vào .github/workflows/pages.yml rồi đẩy lên
+#   3. Trong Settings > Pages của kho, đổi Source sang "GitHub Actions"
+# Hiện tại website được cập nhật bằng lệnh: npm run deploy:pages
+
+# Tự build website thành trang tĩnh và đưa lên GitHub Pages mỗi khi đẩy code lên nhánh master.
+name: Triển khai GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build trang tĩnh
+        run: npx next build
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_TELEMETRY_DISABLED: 1
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -5,16 +5,20 @@
  */
 import type { Skill } from './types';
 
+/** Trên GitHub Pages website nằm ở đường dẫn con, nên ảnh trong public/ phải thêm tiền tố này */
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+const img = (file: string) => `${base}/images/${file}`;
+
 export const PHOTOS = {
-  hero: '/images/hero.webp', // học viên viết bài luận bằng bút đỏ bên cửa sổ (khung dọc 4:5)
-  student: '/images/speaking.webp', // học viên luyện Speaking với micro và tai nghe
+  hero: img('hero.webp'), // học viên viết bài luận bằng bút đỏ bên cửa sổ (khung dọc 4:5)
+  student: img('speaking.webp'), // học viên luyện Speaking với micro và tai nghe
 };
 
 export const SKILL_PHOTO: Record<Skill, { src: string; position?: string }> = {
-  writing: { src: '/images/writing.webp', position: 'center 40%' },
-  speaking: { src: '/images/speaking.webp', position: 'center 35%' },
-  listening: { src: '/images/listening.webp', position: 'center 35%' },
-  reading: { src: '/images/listening.webp', position: 'center 35%' },
-  foundation: { src: '/images/foundation.webp', position: 'center 30%' },
-  intensive: { src: '/images/writing.webp', position: 'center 60%' },
+  writing: { src: img('writing.webp'), position: 'center 40%' },
+  speaking: { src: img('speaking.webp'), position: 'center 35%' },
+  listening: { src: img('listening.webp'), position: 'center 35%' },
+  reading: { src: img('listening.webp'), position: 'center 35%' },
+  foundation: { src: img('foundation.webp'), position: 'center 30%' },
+  intensive: { src: img('writing.webp'), position: 'center 60%' },
 };
