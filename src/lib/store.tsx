@@ -4,9 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast as sonner } from 'sonner';
 import { createSeed, DEMO_PASSWORD } from './seed';
 import { can } from './permissions';
-import type { Annotation, DB, Grade, Lesson, Role, User } from './types';
+import { autoResult, countWords, isAuto, LETTERS, shortDate, targetIds } from './exercises';
+import type { Annotation, Assignment, DB, Exercise, Grade, Lesson, Role, User } from './types';
 
-const KEY = 'skyband-demo-v3';
+const KEY = 'skyband-demo-v4';
 const SESSION_KEY = 'skyband-demo-session';
 const CART_KEY = 'skyband-demo-cart';
 
@@ -31,6 +32,9 @@ function save(key: string, value: unknown) {
 }
 
 type ToastKind = 'ok' | 'err' | 'info';
+
+/** Dữ liệu form tạo, sửa bài tập; `share` là đề xuất đưa vào kho chung */
+export type ExerciseInput = Omit<Exercise, 'id' | 'ownerId' | 'scope' | 'createdAt'> & { id?: string; share: boolean };
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -267,29 +271,182 @@ function useStoreValue() {
       );
     },
 
-    // ---------- Bài tập ----------
-    submit(courseId: string, taskId: string, payload: { text?: string; audio?: string }): Result {
+    // ---------- Kho bài tập ----------
+    saveExercise(input: ExerciseInput): Result {
       const u = userRef.current;
-      const c = courseOf(courseId);
-      const task = c?.tasks.find((t) => t.id === taskId);
-      if (!c || !task || !can.submitTask(dbRef.current, u, c)) return DENIED;
-      if (task.type === 'writing' && (payload.text ?? '').trim().split(/\s+/).filter(Boolean).length < 20) return fail('Bài viết quá ngắn (tối thiểu 20 từ cho bản demo).');
-      if (task.type === 'speaking' && !payload.audio) return fail('Vui lòng ghi âm trước khi nộp.');
+      const db0 = dbRef.current;
+      if (!can.bankArea(db0, u)) return DENIED;
+      const old = input.id ? db0.exercises.find((x) => x.id === input.id) : undefined;
+      if (input.id && (!old || !can.editExercise(db0, u, old))) return DENIED;
+      if (input.title.trim().length < 3) return fail('Đặt tên bài tập (tối thiểu 3 ký tự).');
+      if (input.topic.trim().length < 2) return fail('Nhập chủ đề để giáo viên khác tìm được bài.');
+      if (input.prompt.trim().length < 10) return fail('Đề bài hoặc hướng dẫn làm bài quá ngắn.');
+      if (input.kind === 'reading' && (input.passage ?? '').trim().length < 50) return fail('Dán bài đọc (tối thiểu 50 ký tự).');
+      if (input.kind === 'listening' && (input.transcript ?? '').trim().length < 30) return fail('Nhập lời thoại để học viên nghe.');
+      const items = isAuto(input.kind) ? (input.items ?? []) : [];
+      if (isAuto(input.kind)) {
+        if (!items.length) return fail('Thêm ít nhất một câu hỏi để máy tự chấm.');
+        const bad = items.findIndex(
+          (it) => !it.text.trim() || !it.answer.trim() || (it.kind === 'mcq' && ((it.options ?? []).filter((o) => o.trim()).length < 2 || LETTERS.indexOf(it.answer) >= (it.options ?? []).length)),
+        );
+        if (bad >= 0) return fail(`Câu ${bad + 1} còn thiếu nội dung, phương án hoặc đáp án đúng.`);
+      }
+      const admin = u!.role === 'admin';
+      // Giáo viên đề xuất dùng chung thì chờ quản trị viên duyệt; sửa bài đã duyệt cũng phải duyệt lại
+      const scope: Exercise['scope'] = !input.share ? 'private' : admin ? 'shared' : 'pending';
+      const askReview = scope === 'pending' && old?.scope !== 'pending';
+      const id = old?.id ?? uid('ex');
+      const { share: _share, ...fields } = input;
+      void _share;
+      const ex: Exercise = {
+        ...fields,
+        id,
+        title: input.title.trim(),
+        topic: input.topic.trim(),
+        prompt: input.prompt.trim(),
+        passage: input.kind === 'reading' ? input.passage?.trim() : undefined,
+        transcript: input.kind === 'listening' ? input.transcript?.trim() : undefined,
+        items: isAuto(input.kind) ? items.map((it) => ({ ...it, text: it.text.trim(), answer: it.answer.trim(), options: it.kind === 'fill' ? undefined : it.options?.map((o) => o.trim()).filter(Boolean) })) : undefined,
+        ownerId: old?.ownerId ?? u!.id,
+        scope,
+        createdAt: old?.createdAt ?? now(),
+      };
       mutate(
-        (db) => db.submissions.unshift({ id: uid('sb'), courseId, taskId, userId: u!.id, type: task.type, text: payload.text, audio: payload.audio, date: now(), status: 'pending' }),
-        `Nộp bài "${task.title}"`,
-        [{ userId: c.teacherId, text: `${u!.name} vừa nộp bài "${task.title}"`, link: '/giao-vien-panel?tab=grade' }],
+        (db) => {
+          if (old) db.exercises = db.exercises.map((x) => (x.id === id ? ex : x));
+          else db.exercises.unshift(ex);
+        },
+        `${old ? 'Sửa' : 'Tạo'} bài tập "${ex.title}"${askReview ? ', đề xuất vào kho chung' : ''}`,
+        askReview ? adminIds().map((a) => ({ userId: a, text: `${shortTeacher(u!.id) || u!.name} đề xuất đưa bài "${ex.title}" vào kho bài tập chung`, link: '/admin?tab=bank' })) : [],
+      );
+      return { ok: true, id };
+    },
+    shareExercise(id: string): Result {
+      const u = userRef.current;
+      const e = dbRef.current.exercises.find((x) => x.id === id);
+      if (!e || !can.editExercise(dbRef.current, u, e)) return DENIED;
+      if (e.scope !== 'private') return fail('Bài này đã ở trong kho chung hoặc đang chờ duyệt.');
+      if (u!.role === 'admin') return actions.reviewExercise(id, true);
+      mutate(
+        (db) => {
+          db.exercises.find((x) => x.id === id)!.scope = 'pending';
+        },
+        `Đề xuất bài "${e.title}" vào kho bài tập chung`,
+        adminIds().map((a) => ({ userId: a, text: `${shortTeacher(u!.id) || u!.name} đề xuất đưa bài "${e.title}" vào kho bài tập chung`, link: '/admin?tab=bank' })),
       );
       return { ok: true };
+    },
+    reviewExercise(id: string, approve: boolean): Result {
+      const u = userRef.current;
+      if (!can.approveExercise(dbRef.current, u)) return DENIED;
+      const e = dbRef.current.exercises.find((x) => x.id === id);
+      if (!e) return fail('Không tìm thấy bài tập.');
+      mutate(
+        (db) => {
+          db.exercises.find((x) => x.id === id)!.scope = approve ? 'shared' : 'private';
+        },
+        `${approve ? 'Duyệt' : 'Trả lại'} bài "${e.title}" ${approve ? 'vào' : 'khỏi'} kho bài tập chung`,
+        [{ userId: e.ownerId, text: approve ? `Bài "${e.title}" đã được duyệt vào kho bài tập chung` : `Bài "${e.title}" chưa được duyệt vào kho chung, vẫn là bài riêng của bạn`, link: '/giao-vien-panel?tab=bank' }],
+      );
+      return { ok: true };
+    },
+    deleteExercise(id: string): Result {
+      const e = dbRef.current.exercises.find((x) => x.id === id);
+      if (!e || !can.editExercise(dbRef.current, userRef.current, e)) return DENIED;
+      if (dbRef.current.assignments.some((a) => a.exerciseId === id)) return fail('Bài đang được giao cho lớp. Thu hồi các lần giao trước khi xóa.');
+      mutate((db) => {
+        db.exercises = db.exercises.filter((x) => x.id !== id);
+      }, `Xóa bài tập "${e.title}"`);
+      return { ok: true };
+    },
+
+    // ---------- Giao bài ----------
+    assign(input: Omit<Assignment, 'id' | 'assignedBy' | 'createdAt'>): Result {
+      const u = userRef.current;
+      const db0 = dbRef.current;
+      const c = courseOf(input.courseId);
+      const e = db0.exercises.find((x) => x.id === input.exerciseId);
+      if (!c || !e || !can.assign(db0, u, c) || !can.viewExercise(db0, u, e)) return DENIED;
+      if (input.studentIds && !input.studentIds.length) return fail('Chọn ít nhất một học viên, hoặc giao cho cả lớp.');
+      if (input.due && new Date(input.due).getTime() < Date.now()) return fail('Hạn nộp phải sau thời điểm hiện tại.');
+      if (input.timeLimit !== undefined && (input.timeLimit < 1 || input.timeLimit > 180)) return fail('Thời gian làm bài từ 1 đến 180 phút.');
+      const a: Assignment = { ...input, note: input.note?.trim() || undefined, id: uid('as'), assignedBy: u!.id, createdAt: now() };
+      const targets = targetIds(db0, a);
+      const due = a.due ? `, hạn ${shortDate(a.due)}` : '';
+      mutate(
+        (db) => db.assignments.unshift(a),
+        `Giao bài "${e.title}" cho ${a.studentIds ? `${a.studentIds.length} học viên` : 'cả lớp'} – ${c.title}`,
+        targets.map((t) => ({ userId: t, text: `${shortTeacher(u!.id) || u!.name} giao bài mới: "${e.title}"${due}`, link: `/bai-tap?mo=${a.id}` })),
+      );
+      return { ok: true, id: a.id };
+    },
+    unassign(id: string): Result {
+      const a = dbRef.current.assignments.find((x) => x.id === id);
+      const c = a && courseOf(a.courseId);
+      if (!a || !c || !can.assign(dbRef.current, userRef.current, c)) return DENIED;
+      if (dbRef.current.submissions.some((s) => s.assignmentId === id)) return fail('Đã có học viên nộp bài này nên không thể thu hồi.');
+      const e = dbRef.current.exercises.find((x) => x.id === a.exerciseId);
+      mutate((db) => {
+        db.assignments = db.assignments.filter((x) => x.id !== id);
+      }, `Thu hồi bài "${e?.title}" – ${c.title}`);
+      return { ok: true };
+    },
+    remind(id: string): Result {
+      const u = userRef.current;
+      const db0 = dbRef.current;
+      const a = db0.assignments.find((x) => x.id === id);
+      const c = a && courseOf(a.courseId);
+      if (!a || !c || !can.assign(db0, u, c)) return DENIED;
+      const e = db0.exercises.find((x) => x.id === a.exerciseId);
+      const missing = targetIds(db0, a).filter((t) => !db0.submissions.some((s) => s.assignmentId === id && s.userId === t));
+      if (!missing.length) return fail('Tất cả học viên đã nộp bài.');
+      mutate(
+        () => {},
+        `Nhắc ${missing.length} học viên nộp bài "${e?.title}"`,
+        missing.map((t) => ({ userId: t, text: `Nhắc nhở: bạn chưa nộp bài "${e?.title}"`, link: `/bai-tap?mo=${id}` })),
+      );
+      return { ok: true, id: String(missing.length) };
+    },
+
+    // ---------- Làm bài và chấm bài ----------
+    submit(assignmentId: string, payload: { text?: string; audio?: string; answers?: Record<string, string>; seconds?: number }): Result {
+      const u = userRef.current;
+      const db0 = dbRef.current;
+      const a = db0.assignments.find((x) => x.id === assignmentId);
+      const e = a && db0.exercises.find((x) => x.id === a.exerciseId);
+      const c = a && courseOf(a.courseId);
+      if (!a || !e || !c || !can.doAssignment(db0, u, a)) return DENIED;
+      const used = db0.submissions.filter((s) => s.assignmentId === a.id && s.userId === u!.id).length;
+      if (a.maxAttempts && used >= a.maxAttempts) return fail(`Bạn đã dùng hết ${a.maxAttempts} lượt làm bài này.`);
+      if (e.kind === 'writing' && countWords(payload.text ?? '') < 20) return fail('Bài viết quá ngắn (tối thiểu 20 từ cho bản demo).');
+      if (e.kind === 'speaking' && !payload.audio) return fail('Vui lòng ghi âm trước khi nộp.');
+      const id = uid('sb');
+      const late = !!a.due && Date.now() > new Date(a.due).getTime();
+      const base = { id, courseId: c.id, assignmentId: a.id, userId: u!.id, type: e.kind, date: now(), seconds: payload.seconds, late };
+      if (isAuto(e.kind)) {
+        const auto = autoResult(e, payload.answers ?? {});
+        mutate(
+          (db) => db.submissions.unshift({ ...base, answers: payload.answers ?? {}, auto, status: 'graded' }),
+          `Làm bài "${e.title}": ${auto.correct}/${auto.total} câu đúng`,
+        );
+        return { ok: true, id };
+      }
+      mutate(
+        (db) => db.submissions.unshift({ ...base, text: payload.text, audio: payload.audio, status: 'pending' }),
+        `Nộp bài "${e.title}"`,
+        [{ userId: c.teacherId, text: `${u!.name} vừa nộp bài "${e.title}"`, link: '/giao-vien-panel?tab=grade' }],
+      );
+      return { ok: true, id };
     },
     grade(submissionId: string, criteria: Record<string, number>, comment: string, annotations: Annotation[] = []): Result {
       const u = userRef.current;
       const s = dbRef.current.submissions.find((x) => x.id === submissionId);
-      if (!s || !can.grade(dbRef.current, u, s)) return DENIED;
+      if (!s || !can.grade(dbRef.current, u, s) || isAuto(s.type)) return DENIED;
       if (comment.trim().length < 5) return fail('Viết nhận xét chung cho học viên trước khi gửi điểm.');
       const vals = Object.values(criteria);
       const overall = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 2) / 2;
-      const task = courseOf(s.courseId)?.tasks.find((t) => t.id === s.taskId);
+      const a = dbRef.current.assignments.find((x) => x.id === s.assignmentId);
+      const title = dbRef.current.exercises.find((x) => x.id === a?.exerciseId)?.title;
       const grade: Grade = { criteria, overall, comment: comment.trim(), teacherId: u!.id, date: now(), annotations };
       mutate(
         (db) => {
@@ -298,7 +455,7 @@ function useStoreValue() {
           ss.grade = grade;
         },
         `Chấm bài của ${name(s.userId)}: ${overall.toFixed(1)}`,
-        [{ userId: s.userId, text: `${shortTeacher(u!.id) || u!.name} đã chấm bài "${task?.title}": ${overall.toFixed(1)}`, link: '/bai-tap' }],
+        [{ userId: s.userId, text: `${shortTeacher(u!.id) || u!.name} đã chấm bài "${title}": ${overall.toFixed(1)}`, link: `/bai-tap?mo=${s.assignmentId}` }],
       );
       return { ok: true };
     },

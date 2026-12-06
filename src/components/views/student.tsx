@@ -1,30 +1,19 @@
 'use client';
 
-import { BookOpen, CalendarClock, ChevronLeft, Circle, CircleCheck, CirclePlay, ClipboardList, FileText, Lock, MessageCircle, Mic, PenLine } from 'lucide-react';
+import { BookOpen, CalendarClock, ChevronLeft, Circle, CircleCheck, CirclePlay, ClipboardList, FileText, Lock, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
 import { CoursePhoto } from '@/components/site/art';
 import { alertInfo, cn, Container, courseProgress, Empty, Forbidden, Gate, LineTabs, listRow, PageHead, Panel, ProgressBar, Stat } from '@/components/site/kit';
-import { GradeView, QAPanel, Recorder, VideoPlayer } from '@/components/site/learning';
+import { QAPanel, VideoPlayer } from '@/components/site/learning';
 import { can, isEnrolled } from '@/lib/permissions';
 import { fmtDate, fmtTime, useStore } from '@/lib/store';
-import type { Course, Task } from '@/lib/types';
-
-const daysLeft = (iso?: string) => (iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000) : null);
-const dueLabel = (iso?: string) => {
-  const d = daysLeft(iso);
-  if (d === null) return null;
-  if (d < 0) return { text: 'Quá hạn', tone: 'red' as const };
-  if (d === 0) return { text: 'Hạn hôm nay', tone: 'red' as const };
-  if (d <= 3) return { text: `Còn ${d} ngày`, tone: 'amber' as const };
-  return { text: `Hạn ${fmtDate(iso!)}`, tone: 'gray' as const };
-};
-const essayBox = 'm-0 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-[3px] border border-line bg-ruled-sm bg-local px-4 py-1.5 font-serif text-[15px] leading-[30px]';
+import { dueLabel, exerciseOfSubmission, studentAssignments } from '@/lib/exercises';
+import { AssignmentPanel, KindIcon, StudentAssignments } from './exercises';
 
 export function StudentDashboardView() {
   const { db, user } = useStore();
@@ -40,14 +29,8 @@ function Dashboard() {
   const mine = db.enrollments.filter((e) => e.userId === user!.id);
   const subs = db.submissions.filter((s) => s.userId === user!.id);
   const qs = db.questions.filter((q) => q.userId === user!.id);
-  const lastGraded = subs.find((s) => s.status === 'graded');
-  const todo = mine
-    .flatMap((e) => {
-      const c = db.courses.find((x) => x.id === e.courseId)!;
-      return c.tasks.map((t) => ({ t, c }));
-    })
-    .filter(({ t }) => !subs.some((s) => s.taskId === t.id))
-    .sort((a, b) => (a.t.due ?? '').localeCompare(b.t.due ?? ''));
+  const lastGraded = subs.find((s) => s.grade || s.auto);
+  const todo = studentAssignments(db, user).filter(({ a }) => !subs.some((s) => s.assignmentId === a.id));
 
   // Khóa đang học dở gần nhất làm thẻ "Tiếp tục học"
   const current = mine.find((e) => e.lastLesson) ?? mine[0];
@@ -99,14 +82,16 @@ function Dashboard() {
               </Link>
             </div>
             {todo.length === 0 && <p className="text-sm text-muted-foreground">Bạn đã nộp hết bài tập.</p>}
-            {todo.slice(0, 4).map(({ t, c }) => {
-              const due = dueLabel(t.due);
+            {todo.slice(0, 4).map(({ a, e, c }) => {
+              const due = dueLabel(a.due);
               return (
-                <Link href={`/hoc/${c.slug}`} key={t.id} className={listRow}>
-                  {t.type === 'writing' ? <PenLine className="size-[18px] shrink-0" /> : <Mic className="size-[18px] shrink-0" />}
+                <Link href={`/bai-tap?mo=${a.id}`} key={a.id} className={listRow}>
+                  <KindIcon kind={e.kind} />
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate font-medium">{t.title}</b>
-                    <small className="text-muted-foreground">{c.title}</small>
+                    <b className="block truncate font-medium">{e.title}</b>
+                    <small className="text-muted-foreground">
+                      {e.kind === 'writing' || e.kind === 'speaking' ? `${e.subtype}, giáo viên chấm` : 'Máy chấm ngay'} · {c.title}
+                    </small>
                   </span>
                   {due && (
                     <Badge variant={due.tone}>
@@ -124,14 +109,36 @@ function Dashboard() {
                 Xem chi tiết
               </Link>
             </div>
-            {lastGraded?.grade ? (
+            {lastGraded?.auto ? (
+              <div className="mt-2 flex items-start gap-4">
+                <div className="flex size-20 shrink-0 -rotate-[4deg] flex-col items-center justify-center rounded-full border-2 border-pen">
+                  <small className="text-[11px] text-muted-foreground">Đúng</small>
+                  <b className="font-hand text-[26px] font-normal leading-none text-pen">
+                    {lastGraded.auto.correct}/{lastGraded.auto.total}
+                  </b>
+                </div>
+                <div className="min-w-0">
+                  <b className="font-medium text-ink">{exerciseOfSubmission(db, lastGraded)?.title}</b>
+                  <p className="mb-1 mt-1 text-sm">
+                    {lastGraded.auto.band !== undefined ? (
+                      <>
+                        Band ước tính <b className="font-hand text-xl font-normal text-pen">{lastGraded.auto.band.toFixed(1)}</b>, máy chấm ngay khi nộp.
+                      </>
+                    ) : (
+                      'Máy chấm ngay khi nộp. Xem lại đáp án và giải thích trong trang Bài tập.'
+                    )}
+                  </p>
+                  <small className="text-muted-foreground">{fmtTime(lastGraded.date)}</small>
+                </div>
+              </div>
+            ) : lastGraded?.grade ? (
               <div className="mt-2 flex items-start gap-4">
                 <div className="flex size-20 shrink-0 -rotate-[4deg] flex-col items-center justify-center rounded-full border-2 border-pen">
                   <small className="text-[11px] text-muted-foreground">Overall</small>
                   <b className="font-hand text-[28px] font-normal leading-none text-pen">{lastGraded.grade.overall.toFixed(1)}</b>
                 </div>
                 <div className="min-w-0">
-                  <b className="font-medium text-ink">{db.courses.find((c) => c.id === lastGraded.courseId)?.tasks.find((t) => t.id === lastGraded.taskId)?.title}</b>
+                  <b className="font-medium text-ink">{exerciseOfSubmission(db, lastGraded)?.title}</b>
                   <p className="mb-1 mt-1 font-hand text-lg leading-snug text-pen">
                     {lastGraded.grade.comment.slice(0, 120)}
                     {lastGraded.grade.comment.length > 120 ? '…' : ''}
@@ -142,7 +149,7 @@ function Dashboard() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Chưa có bài được chấm. Nộp bài ở tab Bài tập trong trang học.</p>
+              <p className="text-sm text-muted-foreground">Chưa có bài được chấm. Làm bài được giao trong trang Bài tập.</p>
             )}
           </Panel>
         </div>
@@ -194,78 +201,6 @@ function Dashboard() {
   );
 }
 
-function TaskPanel({ course, task }: { course: Course; task: Task }) {
-  const { db, user, actions, toast } = useStore();
-  const [text, setText] = useState('');
-  const [audio, setAudio] = useState<string | null>(null);
-  const [recKey, setRecKey] = useState(0);
-  const mine = db.submissions.filter((s) => s.taskId === task.id && s.userId === user?.id);
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const target = task.title.includes('Task 2') ? 250 : 150;
-  const canSubmit = can.submitTask(db, user, course);
-  const due = dueLabel(task.due);
-
-  const submit = () => {
-    const r = actions.submit(course.id, task.id, task.type === 'writing' ? { text } : { audio: audio ?? undefined });
-    if (!r.ok) return toast(r.error, 'err');
-    setText('');
-    setAudio(null);
-    setRecKey((k) => k + 1);
-    toast('Đã nộp bài. Giáo viên sẽ nhận được thông báo để chấm.');
-  };
-
-  return (
-    <Panel className="flex flex-col gap-3 p-[22px]">
-      <div className="flex flex-wrap items-center gap-2.5">
-        {task.type === 'writing' ? <PenLine className="size-[18px] text-ink" /> : <Mic className="size-[18px] text-pen" />}
-        <h4 className="m-0 text-base">{task.title}</h4>
-        {due && (
-          <Badge variant={due.tone}>
-            <CalendarClock /> {due.text}
-          </Badge>
-        )}
-      </div>
-      <p className="m-0 rounded-lg border border-[#f1df8a] bg-hl-paper px-3.5 py-3 font-serif text-[15px] leading-relaxed text-[#3d3410]">{task.prompt}</p>
-      {canSubmit && (
-        <>
-          {task.type === 'writing' ? (
-            <>
-              <Textarea className="font-serif text-base leading-[1.75]" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Viết bài của bạn tại đây" aria-label={`Bài làm ${task.title}`} />
-              <div className="flex justify-between text-[13.5px] text-muted-foreground">
-                <span className={cn(words >= target && 'font-medium text-ok')}>
-                  {words} / {target} từ
-                </span>
-                <span>Bản demo không tự lưu nháp</span>
-              </div>
-            </>
-          ) : (
-            <Recorder key={recKey} onDone={setAudio} />
-          )}
-          <Button className="self-start" onClick={submit} disabled={task.type === 'writing' ? words === 0 : !audio}>
-            Nộp bài cho giáo viên
-          </Button>
-        </>
-      )}
-      {mine.length > 0 && (
-        <div className="flex flex-col gap-3 border-t border-line pt-3">
-          <b className="text-[13.5px] text-ink">Lịch sử nộp bài ({mine.length})</b>
-          {mine.map((s) => (
-            <div key={s.id} className="flex flex-col gap-2.5 rounded-lg border border-line p-3.5">
-              <div className="flex items-center justify-between">
-                <small className="text-muted-foreground">Nộp {fmtTime(s.date)}</small>
-                {s.status === 'graded' ? <Badge variant="green">Đã chấm</Badge> : <Badge variant="amber">Chờ giáo viên chấm</Badge>}
-              </div>
-              {s.text && !s.grade?.annotations?.length && <p className={essayBox}>{s.text}</p>}
-              {s.audio && <audio controls src={s.audio} />}
-              {s.grade && <GradeView grade={s.grade} text={s.text} />}
-            </div>
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 export function LearnView() {
   const { slug } = useParams<{ slug: string }>();
   const lessonId = useSearchParams().get('bai');
@@ -304,6 +239,8 @@ export function LearnView() {
   const done = enrollment?.completed ?? [];
   const progress = courseProgress(c, done);
   const staffView = !enrolled && can.editCourseContent(db, user, c);
+  // Học viên thấy bài được giao cho mình; giáo viên phụ trách và quản trị thấy mọi bài của khóa
+  const courseAssignments = staffView ? db.assignments.filter((a) => a.courseId === c.id) : studentAssignments(db, user, c.id).map((x) => x.a);
 
   return (
     <div className="min-h-screen bg-tint">
@@ -356,7 +293,7 @@ export function LearnView() {
             <LineTabs
               tabs={[
                 { id: 'qa', label: <><MessageCircle /> Hỏi đáp</> },
-                { id: 'tasks', label: <><ClipboardList /> Bài tập ({c.tasks.length})</> },
+                { id: 'tasks', label: <><ClipboardList /> Bài tập ({enrolled || staffView ? courseAssignments.length : db.assignments.filter((a) => a.courseId === c.id && !a.studentIds).length})</> },
                 { id: 'notes', label: <><FileText /> Tài liệu</> },
               ]}
             />
@@ -364,15 +301,15 @@ export function LearnView() {
               <QAPanel course={c} lessonId={lesson.id} />
             </TabsContent>
             <TabsContent value="tasks" className="pt-[22px] text-[15.5px]">
-              {c.tasks.length === 0 ? (
-                <Empty title="Khóa học này không có bài tự luận" text="Bài luyện Listening & Reading được làm ngay trong video bài giảng." />
-              ) : !enrolled && !staffView ? (
-                <div className={alertInfo}>Đăng ký khóa học để nộp bài và nhận chấm chữa từ giáo viên.</div>
+              {!enrolled && !staffView ? (
+                <div className={alertInfo}>Đăng ký khóa học để làm bài tập giáo viên giao và nhận chấm chữa.</div>
+              ) : courseAssignments.length === 0 ? (
+                <Empty title="Chưa có bài tập được giao" text={staffView ? 'Giao bài từ Kho bài tập trong khu vực giáo viên.' : 'Khi giáo viên giao bài, bài sẽ hiện ở đây và bạn nhận được thông báo.'} />
               ) : (
                 <div className="flex flex-col gap-4">
-                  {staffView && <div className={alertInfo}>Bạn đang xem đề bài với quyền giáo viên hoặc quản trị. Bài nộp của học viên nằm trong mục Chấm bài.</div>}
-                  {c.tasks.map((t) => (
-                    <TaskPanel key={t.id} course={c} task={t} />
+                  {staffView && <div className={alertInfo}>Bạn đang xem đề bài với quyền giáo viên hoặc quản trị. Theo dõi bài nộp ở mục Giao bài và Chấm bài.</div>}
+                  {courseAssignments.map((a) => (
+                    <AssignmentPanel key={a.id} a={a} />
                   ))}
                 </div>
               )}
@@ -434,57 +371,11 @@ export function MySubmissionsView() {
 }
 
 function Submissions() {
-  const { db, user } = useStore();
-  const subs = db.submissions.filter((s) => s.userId === user!.id);
-  const myCourses = db.enrollments.filter((e) => e.userId === user!.id).map((e) => db.courses.find((c) => c.id === e.courseId)!);
-  const tasks = myCourses.flatMap((c) => c.tasks.map((t) => ({ c, t })));
   return (
     <>
-      <PageHead title="Bài tập và phản hồi" sub="Nộp bài Writing, ghi âm Speaking và xem chú thích bút đỏ của giáo viên trên bài." />
-      <Container className="flex flex-col gap-4 pb-16 pt-7">
-        {tasks.length > 0 && (
-          <Panel className="p-[22px]">
-            <h3 className="text-lg">Bài tập được giao</h3>
-            {tasks.map(({ c, t }) => {
-              const n = subs.filter((s) => s.taskId === t.id).length;
-              const due = dueLabel(t.due);
-              return (
-                <Link key={t.id} href={`/hoc/${c.slug}`} className={listRow}>
-                  {t.type === 'writing' ? <PenLine className="size-[18px] shrink-0" /> : <Mic className="size-[18px] shrink-0" />}
-                  <span className="min-w-0 flex-1">
-                    <b className="font-medium">{t.title}</b>
-                    <small className="text-muted-foreground">, {c.title}</small>
-                  </span>
-                  {n ? <Badge variant="blue">Đã nộp {n} lần</Badge> : due ? <Badge variant={due.tone}>{due.text}</Badge> : <Badge>Chưa nộp</Badge>}
-                </Link>
-              );
-            })}
-          </Panel>
-        )}
-        {subs.length === 0 ? (
-          <Empty title="Bạn chưa nộp bài nào" text="Vào trang học, chọn tab Bài tập để nộp bài cho giáo viên." />
-        ) : (
-          subs.map((s) => {
-            const c = db.courses.find((x) => x.id === s.courseId)!;
-            const t = c.tasks.find((x) => x.id === s.taskId);
-            return (
-              <Panel key={s.id} className="p-[22px]">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div>
-                    <h4 className="m-0 text-base">{t?.title}</h4>
-                    <small className="text-muted-foreground">
-                      {c.title}, nộp {fmtTime(s.date)}
-                    </small>
-                  </div>
-                  {s.status === 'graded' ? <Badge variant="green">Đã chấm</Badge> : <Badge variant="amber">Chờ giáo viên chấm</Badge>}
-                </div>
-                {s.text && !s.grade?.annotations?.length && <p className={cn(essayBox, 'mt-2.5')}>{s.text}</p>}
-                {s.audio && <audio controls src={s.audio} className="mt-2.5" />}
-                {s.grade && <GradeView grade={s.grade} text={s.text} />}
-              </Panel>
-            );
-          })
-        )}
+      <PageHead title="Bài tập và phản hồi" sub="Làm bài giáo viên giao: Reading, Listening, từ vựng được chấm ngay; Writing, Speaking có chú thích bút đỏ của giáo viên." />
+      <Container className="pb-16 pt-7">
+        <StudentAssignments />
       </Container>
     </>
   );

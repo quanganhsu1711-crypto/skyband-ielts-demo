@@ -13,10 +13,11 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Avatar } from '@/components/site/art';
 import { chipCls, cn, Container, Empty, Gate, LineTabs, listRow, PageHead, Panel, Stat, TabCount } from '@/components/site/kit';
 import { can, ROLE_LABEL } from '@/lib/permissions';
+import { AssignmentTracker, ExerciseBank } from './exercises';
 import { fmtDate, fmtTime, useStore, vnd } from '@/lib/store';
 import type { Role } from '@/lib/types';
 
-type Tab = 'overview' | 'leads' | 'users' | 'courses' | 'orders' | 'moderation' | 'logs';
+type Tab = 'overview' | 'leads' | 'users' | 'courses' | 'bank' | 'orders' | 'moderation' | 'logs';
 
 function RevenueChart() {
   const { db } = useStore();
@@ -96,12 +97,14 @@ function AdminPanel() {
   const setTab = (t: string) => router.replace(`/admin?tab=${t}`, { scroll: false });
   const [roleFilter, setRoleFilter] = useState<'all' | Role>('all');
   const [q, setQ] = useState('');
+  const [bankView, setBankView] = useState<'bank' | 'assigned'>('bank');
 
   const run = (r: { ok: boolean; error?: string }, okText: string) => toast(r.ok ? okText : (r as { error: string }).error, r.ok ? 'ok' : 'err');
   const paid = db.orders.filter((o) => o.status === 'paid');
   const revenue = paid.reduce((s, o) => s + o.total, 0);
   const reported = db.questions.filter((x) => x.reported);
   const newLeads = db.leads.filter((l) => l.status === 'new');
+  const pendingEx = db.exercises.filter((e) => e.scope === 'pending');
   const teachers = db.users.filter((u) => u.role === 'teacher');
   const users = db.users.filter((u) => (roleFilter === 'all' || u.role === roleFilter) && (u.name + u.email).toLowerCase().includes(q.toLowerCase()));
   const tc = 'pt-[22px] text-[15.5px]';
@@ -117,6 +120,7 @@ function AdminPanel() {
               { id: 'leads', label: <>Cần tư vấn <TabCount n={newLeads.length} /></> },
               { id: 'users', label: 'Người dùng và phân quyền' },
               { id: 'courses', label: 'Khóa học' },
+              { id: 'bank', label: <>Kho bài tập <TabCount n={pendingEx.length} /></> },
               { id: 'orders', label: 'Đơn hàng' },
               { id: 'moderation', label: <>Kiểm duyệt <TabCount n={reported.length} /></> },
               { id: 'logs', label: 'Nhật ký' },
@@ -324,6 +328,18 @@ function AdminPanel() {
                 </TableBody>
               </Table>
             </Panel>
+          </TabsContent>
+
+          <TabsContent value="bank" className={tc}>
+            <div className="mb-[22px] flex flex-wrap gap-2" role="group" aria-label="Chọn mục">
+              <button className={chipCls(bankView === 'bank')} aria-pressed={bankView === 'bank'} onClick={() => setBankView('bank')}>
+                Kho bài tập{pendingEx.length ? ` (${pendingEx.length} chờ duyệt)` : ''}
+              </button>
+              <button className={chipCls(bankView === 'assigned')} aria-pressed={bankView === 'assigned'} onClick={() => setBankView('assigned')}>
+                Bài đã giao ({db.assignments.length})
+              </button>
+            </div>
+            {bankView === 'bank' ? <ExerciseBank onAssigned={() => setBankView('assigned')} /> : <AssignmentTracker courseIds={db.courses.map((c) => c.id)} onPick={() => setBankView('bank')} />}
           </TabsContent>
 
           <TabsContent value="orders" className={tc}>

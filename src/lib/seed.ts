@@ -1,4 +1,4 @@
-import type { Course, DB, Module, User } from './types';
+import type { Course, DB, Exercise, Module, User } from './types';
 
 const d = (offsetDays: number, hour = 9) => {
   const t = new Date();
@@ -71,10 +71,6 @@ const courses: Course[] = [
         ['Nâng band với ngữ pháp phức', '17:20', ['Mệnh đề quan hệ, câu điều kiện', 'Đảo ngữ dùng đúng chỗ', 'Kiểm soát lỗi mạo từ và số ít/nhiều']],
       ]),
     ],
-    tasks: [
-      { id: 't-w1', type: 'writing', due: d(3, 23), title: 'Task 2 – Opinion essay', prompt: 'Some people believe that universities should focus on providing academic skills, while others think they should prepare students for employment. Discuss both views and give your own opinion. (Viết ít nhất 250 từ)' },
-      { id: 't-w2', type: 'writing', due: d(6, 23), title: 'Task 1 – Line graph', prompt: 'The graph shows the number of international students in three countries from 2010 to 2025. Summarise the information by selecting and reporting the main features. (Viết ít nhất 150 từ)' },
-    ],
   },
   {
     id: 'c-speaking', slug: 'ielts-speaking-7-0', title: 'IELTS Speaking 7.0',
@@ -93,9 +89,6 @@ const courses: Course[] = [
         ['Lập dàn ý cue card trong 1 phút', '19:30', ['Ghi từ khóa thay vì câu', 'Kể chuyện theo trình tự thời gian', 'Kết thúc bằng cảm nhận cá nhân']],
         ['Part 3: trả lời câu hỏi trừu tượng', '21:15', ['So sánh quá khứ – hiện tại', 'Đưa ra quan điểm và lập luận', 'Từ nối học thuật khi nói']],
       ]),
-    ],
-    tasks: [
-      { id: 't-s1', type: 'speaking', due: d(4, 23), title: 'Part 2 – Describe a place', prompt: 'Describe a place you visited that left a strong impression on you. You should say: where it is, when you went there, what you did there, and explain why it impressed you. (Ghi âm 1–2 phút)' },
     ],
   },
   {
@@ -117,7 +110,6 @@ const courses: Course[] = [
         ['Matching headings', '20:40', ['Đọc heading trước', 'Tìm ý chính, bỏ qua chi tiết', 'Loại dần heading đã dùng']],
       ]),
     ],
-    tasks: [],
   },
   {
     id: 'c-foundation', slug: 'ielts-foundation-0-4-5', title: 'IELTS Foundation 0 → 4.5',
@@ -137,7 +129,6 @@ const courses: Course[] = [
         ['Từ vựng chủ đề Education', '13:50', ['30 từ vựng cốt lõi', 'Collocation thường gặp', 'Đặt câu với từ mới']],
       ]),
     ],
-    tasks: [],
   },
   {
     id: 'c-intensive', slug: 'ielts-intensive-7-5', title: 'IELTS Intensive 7.5 (sắp mở)',
@@ -148,7 +139,102 @@ const courses: Course[] = [
     outcomes: ['Luyện đề full test hằng tuần', 'Chấm chữa Writing & Speaking không giới hạn'],
     rating: 0, students: 0,
     modules: [mod('i', 'Đang soạn', [['Giới thiệu khóa học', '05:00', ['Nội dung đang được giáo viên cập nhật']]])],
-    tasks: [],
+  },
+];
+
+/** Kho bài tập mẫu. Bài đọc, bài nghe và câu hỏi đều viết riêng cho bản demo. */
+const exercises: Exercise[] = [
+  {
+    id: 'ex-w1', kind: 'writing', subtype: 'Task 2', title: 'Opinion essay: Universities and employment', band: 6.5, level: 'medium', topic: 'Giáo dục',
+    prompt: 'Some people believe that universities should focus on providing academic skills, while others think they should prepare students for employment. Discuss both views and give your own opinion. (Viết ít nhất 250 từ)',
+    ownerId: 'u-lan', scope: 'shared', createdAt: d(-60),
+  },
+  {
+    id: 'ex-w2', kind: 'writing', subtype: 'Task 1', title: 'Line graph: International students', band: 6, level: 'medium', topic: 'Giáo dục',
+    prompt: 'The graph shows the number of international students in three countries from 2010 to 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. (Viết ít nhất 150 từ)',
+    ownerId: 'u-lan', scope: 'shared', createdAt: d(-58),
+  },
+  {
+    id: 'ex-w3', kind: 'writing', subtype: 'Task 2', title: 'Problem & Solution: Traffic congestion', band: 6.5, level: 'hard', topic: 'Đô thị',
+    prompt: 'In many cities, traffic congestion is becoming a serious problem. What are the main causes of this problem, and what measures could be taken to solve it? (Viết ít nhất 250 từ)',
+    ownerId: 'u-lan', scope: 'private', createdAt: d(-12),
+  },
+  {
+    id: 'ex-s1', kind: 'speaking', subtype: 'Part 2', title: 'Describe a place that impressed you', band: 6.5, level: 'medium', topic: 'Du lịch',
+    prompt: 'Describe a place you visited that left a strong impression on you. You should say: where it is, when you went there, what you did there, and explain why it impressed you. (Ghi âm 1–2 phút)',
+    ownerId: 'u-emily', scope: 'shared', createdAt: d(-50),
+  },
+  {
+    id: 'ex-s2', kind: 'speaking', subtype: 'Part 1', title: 'Hometown', band: 5.5, level: 'easy', topic: 'Quê hương',
+    prompt: 'Answer these questions in one recording (2–3 minutes):\n1. Where is your hometown?\n2. What do you like most about it?\n3. Has it changed much in recent years?\n4. Would you like to live there in the future? Why?',
+    ownerId: 'u-emily', scope: 'shared', createdAt: d(-44),
+  },
+  {
+    id: 'ex-r1', kind: 'reading', subtype: 'Passage 1', title: 'Farms on the rooftops', band: 6.5, level: 'medium', topic: 'Môi trường',
+    prompt: 'Đọc đoạn văn và trả lời 8 câu hỏi. Câu 1–3: True / False / Not Given. Câu 4–6: chọn đáp án đúng. Câu 7–8: điền MỘT từ lấy trong bài.',
+    passage: 'In many crowded cities, flat roofs were once regarded as wasted space. Over the past fifteen years, however, a growing number of building owners have turned them into small farms. The first commercial rooftop farm in New York opened in 2009 on top of a former industrial building, and within a decade similar projects had appeared in Singapore, Montreal and Ho Chi Minh City.\n\nSupporters argue that rooftop farms bring several benefits. Because vegetables are grown only a few floors above the shops that sell them, they can be harvested in the morning and sold the same afternoon, which reduces both transport costs and food waste. A layer of soil and plants also acts as insulation: a study in Toronto found that buildings with green roofs needed up to 20 per cent less energy for air conditioning in summer.\n\nCritics, however, point out that the amount of food produced is small. Most rooftop farms grow leafy greens and herbs, which are light and fast-growing, rather than staple crops such as rice or potatoes. Building owners must also check that the roof can carry the extra weight of wet soil, and this inspection can be expensive.\n\nDespite these limits, city governments are increasingly interested. Some now offer tax reductions to owners who install green roofs, seeing them less as a solution to food shortages than as a way to make cities cooler and more pleasant to live in.',
+    items: [
+      { id: 'r1q1', kind: 'tfng', text: 'The first commercial rooftop farm in New York was built on an old factory building.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'TRUE', explain: '"a former industrial building" = an old factory building.' },
+      { id: 'r1q2', kind: 'tfng', text: 'Rooftop farms in Singapore are larger than those in Montreal.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'NOT GIVEN', explain: 'Bài chỉ nhắc tên hai thành phố, không so sánh kích thước.' },
+      { id: 'r1q3', kind: 'tfng', text: 'Green roofs increase the energy needed to cool buildings in summer.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'FALSE', explain: 'Bài nói tòa nhà có mái xanh cần ít năng lượng hơn tới 20%.' },
+      { id: 'r1q4', kind: 'mcq', text: 'According to supporters, vegetables from rooftop farms', options: ['are cheaper to grow than other vegetables.', 'can reach shops on the same day they are picked.', 'are mainly sold to other cities.', 'need less water than field crops.'], answer: 'B', explain: '"harvested in the morning and sold the same afternoon".' },
+      { id: 'r1q5', kind: 'mcq', text: 'Most rooftop farms grow', options: ['rice and potatoes.', 'fruit trees.', 'leafy greens and herbs.', 'flowers for sale.'], answer: 'C' },
+      { id: 'r1q6', kind: 'mcq', text: 'City governments mainly support green roofs because they', options: ['solve food shortages.', 'make cities cooler and more pleasant.', 'lower the price of buildings.', 'create new jobs.'], answer: 'B', explain: '"less as a solution to food shortages than as a way to make cities cooler".' },
+      { id: 'r1q7', kind: 'fill', text: 'Owners must check that the roof can carry the weight of wet ______.', answer: 'soil' },
+      { id: 'r1q8', kind: 'fill', text: 'A study in ______ measured the energy savings of green roofs.', answer: 'Toronto' },
+    ],
+    ownerId: 'u-huy', scope: 'shared', createdAt: d(-40),
+  },
+  {
+    id: 'ex-l1', kind: 'listening', subtype: 'Section 1', title: 'Booking a trial class', band: 6, level: 'easy', topic: 'Đời sống',
+    prompt: 'Nghe cuộc gọi đặt lịch học thử và trả lời 7 câu hỏi. Điền KHÔNG QUÁ HAI TỪ VÀ/HOẶC MỘT SỐ cho mỗi chỗ trống.',
+    transcript: 'Receptionist: Good morning, Riverside Language Centre. How can I help you?\nCaller: Hi, I would like to book a trial speaking class, please.\nReceptionist: Of course. Can I take your name?\nCaller: Yes, it is Daniel Harper. That is H, A, R, P, E, R.\nReceptionist: Thank you, Mr Harper. And a contact number?\nCaller: It is 0412 558 930.\nReceptionist: Great. We have trial classes on Tuesday and Thursday evenings. Which would suit you?\nCaller: Thursday is better, because I work late on Tuesdays.\nReceptionist: No problem. The class starts at half past six and lasts ninety minutes. It is on the third floor, in Room 12.\nCaller: Is there anything I need to bring?\nReceptionist: Just a notebook. All the books are provided. The trial class is free, but the full course is 180 dollars a month.\nCaller: And is there parking at the centre?\nReceptionist: I am afraid not, but the number 9 bus stops right outside.\nCaller: Perfect. Thanks very much.',
+    items: [
+      { id: 'l1q1', kind: 'fill', text: 'Caller’s surname: ______', answer: 'Harper' },
+      { id: 'l1q2', kind: 'fill', text: 'Phone number: ______', answer: '0412 558 930/0412558930' },
+      { id: 'l1q3', kind: 'mcq', text: 'Which day will the caller attend the trial class?', options: ['Tuesday', 'Wednesday', 'Thursday'], answer: 'C', explain: 'Người gọi làm muộn vào thứ Ba nên chọn thứ Năm.' },
+      { id: 'l1q4', kind: 'fill', text: 'The class starts at: ______', answer: '6.30/6:30/half past six/630' },
+      { id: 'l1q5', kind: 'fill', text: 'Room number: ______', answer: '12/twelve' },
+      { id: 'l1q6', kind: 'fill', text: 'The caller only needs to bring a ______.', answer: 'notebook' },
+      { id: 'l1q7', kind: 'mcq', text: 'How should the caller travel to the centre?', options: ['by car', 'by bus', 'on foot'], answer: 'B', explain: 'Trung tâm không có chỗ đỗ xe, xe buýt số 9 dừng ngay trước cửa.' },
+    ],
+    ownerId: 'u-huy', scope: 'shared', createdAt: d(-35),
+  },
+  {
+    id: 'ex-v1', kind: 'vocab', subtype: 'Từ vựng', title: 'Collocations chủ đề Education', band: 5.5, level: 'easy', topic: 'Giáo dục',
+    prompt: 'Chọn hoặc điền từ đúng để hoàn thành câu. Đây là các cụm từ hay dùng trong Writing Task 2 chủ đề giáo dục.',
+    items: [
+      { id: 'v1q1', kind: 'mcq', text: 'Students who want to ____ a degree must study for at least three years.', options: ['make', 'earn', 'take', 'do'], answer: 'B', explain: 'earn a degree: lấy bằng.' },
+      { id: 'v1q2', kind: 'mcq', text: 'Many universities now ____ online courses for working adults.', options: ['offer', 'give out', 'open up', 'hold'], answer: 'A' },
+      { id: 'v1q3', kind: 'fill', text: 'He dropped ____ of university to start his own business.', answer: 'out', explain: 'drop out of: bỏ học giữa chừng.' },
+      { id: 'v1q4', kind: 'mcq', text: 'Learning a trade through practical work is called ____ training.', options: ['vocational', 'vacation', 'vocal', 'virtual'], answer: 'A' },
+      { id: 'v1q5', kind: 'fill', text: 'Tuition ____ have risen sharply in many countries.', answer: 'fees' },
+      { id: 'v1q6', kind: 'mcq', text: 'Critical ____ is the ability to analyse information carefully.', options: ['thinking', 'thought', 'thinker', 'think'], answer: 'A' },
+    ],
+    ownerId: 'u-lan', scope: 'shared', createdAt: d(-30),
+  },
+  {
+    id: 'ex-v2', kind: 'vocab', subtype: 'Ngữ pháp', title: 'Present perfect hay Past simple?', band: 4.5, level: 'easy', topic: 'Ngữ pháp',
+    prompt: 'Chia động từ trong ngoặc ở thì hiện tại hoàn thành hoặc quá khứ đơn.',
+    items: [
+      { id: 'v2q1', kind: 'fill', text: 'I ____ (live) in Da Nang since 2019.', answer: 'have lived/ve lived' },
+      { id: 'v2q2', kind: 'fill', text: 'She ____ (visit) London last summer.', answer: 'visited' },
+      { id: 'v2q3', kind: 'mcq', text: '____ you ever ____ sushi?', options: ['Did / eat', 'Have / eaten', 'Do / eat'], answer: 'B' },
+      { id: 'v2q4', kind: 'fill', text: 'They ____ (not finish) the project yet.', answer: 'have not finished/havent finished' },
+    ],
+    ownerId: 'u-huy', scope: 'private', createdAt: d(-8),
+  },
+  {
+    id: 'ex-r2', kind: 'reading', subtype: 'Passage 1', title: 'Sleep and memory', band: 6, level: 'medium', topic: 'Khoa học',
+    prompt: 'Đọc đoạn văn và chọn TRUE, FALSE hoặc NOT GIVEN cho mỗi câu.',
+    passage: 'Scientists have long suspected that sleep helps us remember what we learn. In one experiment, two groups of students learned a list of forty word pairs in the evening. One group then slept for eight hours, while the other stayed awake. The next morning, the students who had slept recalled about 20 per cent more word pairs. Researchers believe that during deep sleep the brain replays new information and moves it into long-term memory. Short daytime naps may also help, although the effect appears to be smaller.',
+    items: [
+      { id: 'r2q1', kind: 'tfng', text: 'Both groups of students learned the word pairs in the morning.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'FALSE' },
+      { id: 'r2q2', kind: 'tfng', text: 'The students who slept remembered more word pairs.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'TRUE' },
+      { id: 'r2q3', kind: 'tfng', text: 'The experiment took place at a university in Japan.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'NOT GIVEN' },
+      { id: 'r2q4', kind: 'tfng', text: 'Daytime naps improve memory more than a night of sleep.', options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'FALSE' },
+    ],
+    ownerId: 'u-huy', scope: 'pending', createdAt: d(-1, 16),
   },
 ];
 
@@ -198,9 +284,25 @@ export function createSeed(): DB {
         date: d(-3, 23), resolved: false, pinned: false, reported: true, hidden: false, answers: [],
       },
     ],
+    exercises: structuredClone(exercises),
+    // Giữ mã t-w1, t-w2, t-s1 của bài tập cũ để bài nộp và thông báo cũ vẫn trỏ đúng
+    assignments: [
+      { id: 't-w1', exerciseId: 'ex-w1', courseId: 'c-writing', studentIds: null, due: d(3, 23), maxAttempts: 2, timeLimit: 40, assignedBy: 'u-lan', createdAt: d(-7) },
+      { id: 't-w2', exerciseId: 'ex-w2', courseId: 'c-writing', studentIds: null, due: d(6, 23), maxAttempts: 2, assignedBy: 'u-lan', createdAt: d(-6) },
+      { id: 'as-v1', exerciseId: 'ex-v1', courseId: 'c-writing', studentIds: null, due: d(5, 23), maxAttempts: 3, timeLimit: 8, note: 'Làm trước buổi học Task 2 để quen các cụm từ nhé.', assignedBy: 'u-lan', createdAt: d(-1, 8) },
+      { id: 'as-w3', exerciseId: 'ex-w3', courseId: 'c-writing', studentIds: ['u-khoa'], due: d(8, 23), maxAttempts: 1, note: 'Bài bổ sung riêng cho Khoa: luyện thêm dạng Problem & Solution.', assignedBy: 'u-lan', createdAt: d(-1, 9) },
+      { id: 't-s1', exerciseId: 'ex-s1', courseId: 'c-speaking', studentIds: null, due: d(4, 23), maxAttempts: 3, assignedBy: 'u-emily', createdAt: d(-5) },
+      { id: 'as-r1', exerciseId: 'ex-r1', courseId: 'c-lr', studentIds: null, due: d(2, 23), maxAttempts: 2, timeLimit: 15, assignedBy: 'u-huy', createdAt: d(-4) },
+      { id: 'as-l1', exerciseId: 'ex-l1', courseId: 'c-lr', studentIds: null, due: d(5, 23), maxAttempts: 1, timeLimit: 10, assignedBy: 'u-huy', createdAt: d(-2) },
+    ],
     submissions: [
       {
-        id: 'sb1', courseId: 'c-writing', taskId: 't-w1', userId: 'u-minhanh', type: 'writing', date: d(-5),
+        id: 'sb3', courseId: 'c-lr', assignmentId: 'as-r1', userId: 'u-baongoc', type: 'reading', date: d(-2, 21), status: 'graded', seconds: 742,
+        answers: { r1q1: 'TRUE', r1q2: 'FALSE', r1q3: 'FALSE', r1q4: 'B', r1q5: 'C', r1q6: 'A', r1q7: 'soil', r1q8: 'Torronto' },
+        auto: { correct: 5, total: 8, band: 6 },
+      },
+      {
+        id: 'sb1', courseId: 'c-writing', assignmentId: 't-w1', userId: 'u-minhanh', type: 'writing', date: d(-5),
         text: 'In recent years, the role of universities has become a controversial topic. While some people argue that higher education should concentrate on academic knowledge, others believe it should equip students with practical skills for their future careers. In my opinion, universities should balance both purposes...\n\nOn the one hand, academic skills such as critical thinking and research ability are the foundation of any profession...\n\nOn the other hand, the job market is increasingly competitive...',
         status: 'graded',
         grade: {
@@ -211,7 +313,7 @@ export function createSeed(): DB {
         },
       },
       {
-        id: 'sb2', courseId: 'c-writing', taskId: 't-w2', userId: 'u-khoa', type: 'writing', date: d(-1),
+        id: 'sb2', courseId: 'c-writing', assignmentId: 't-w2', userId: 'u-khoa', type: 'writing', date: d(-1),
         text: 'The line graph illustrates the number of international students in the UK, Canada and Australia between 2010 and 2025. Overall, all three countries saw an upward trend, with Canada experiencing the most dramatic increase...',
         status: 'pending',
       },
@@ -223,11 +325,17 @@ export function createSeed(): DB {
       { id: 'n4', userId: 'u-lan', text: 'Câu hỏi mới trong khóa IELTS Writing 6.5+', link: '/giao-vien-panel?tab=qa', read: false, date: d(-1, 20) },
       { id: 'n5', userId: 'u-huy', text: 'Câu hỏi mới trong khóa IELTS Listening & Reading 7.0+', link: '/giao-vien-panel?tab=qa', read: false, date: d(-2, 19) },
       { id: 'n6', userId: 'u-admin', text: 'Có 1 bình luận bị báo cáo vi phạm', link: '/admin?tab=moderation', read: false, date: d(-3, 23) },
+      { id: 'n7', userId: 'u-minhanh', text: 'Cô Thu Lan giao bài mới: "Collocations chủ đề Education"', link: '/bai-tap?mo=as-v1', read: false, date: d(-1, 8) },
+      { id: 'n8', userId: 'u-admin', text: 'Thầy Quốc Huy đề xuất đưa bài "Sleep and memory" vào kho bài tập chung', link: '/admin?tab=bank', read: false, date: d(-1, 16) },
+      { id: 'n9', userId: 'u-baongoc', text: 'Thầy Quốc Huy giao bài mới: "Booking a trial class"', link: '/bai-tap?mo=as-l1', read: false, date: d(-2) },
     ],
     logs: [
       { id: 'lg1', userId: 'u-admin', action: 'Cấp quyền giáo viên cho Emily Carter', date: d(-100) },
       { id: 'lg2', userId: 'u-lan', action: 'Chấm bài sb1 của Lê Minh Anh: 6.5', date: d(-4) },
       { id: 'lg3', userId: 'u-admin', action: 'Chuyển khóa "IELTS Intensive 7.5" sang trạng thái Nháp', date: d(-2) },
+      { id: 'lg4', userId: 'u-huy', action: 'Giao bài "Booking a trial class" cho cả lớp – IELTS Listening & Reading 7.0+', date: d(-2) },
+      { id: 'lg5', userId: 'u-lan', action: 'Giao bài "Problem & Solution: Traffic congestion" cho 1 học viên – IELTS Writing 6.5+', date: d(-1, 9) },
+      { id: 'lg6', userId: 'u-huy', action: 'Đề xuất bài "Sleep and memory" vào kho bài tập chung', date: d(-1, 16) },
     ],
   };
 
@@ -244,5 +352,8 @@ export function createSeed(): DB {
       mark('the job market is increasingly competitive', 'Cần một ví dụ hoặc số liệu cụ thể để chứng minh', 3),
     ].filter(Boolean) as NonNullable<ReturnType<typeof mark>>[];
   }
+  // Nhật ký và thông báo hiển thị mới nhất trước
+  db.logs.sort((a, b) => b.date.localeCompare(a.date));
+  db.notifications.sort((a, b) => b.date.localeCompare(a.date));
   return db;
 }

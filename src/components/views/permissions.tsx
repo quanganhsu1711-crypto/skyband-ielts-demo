@@ -28,6 +28,7 @@ export function PermissionsView() {
   const lr = db.courses.find((c) => c.id === 'c-lr')!;
   const draft = db.courses.find((c) => c.id === 'c-intensive')!;
   const sub = db.submissions.find((s) => s.id === 'sb2');
+  const readingTask = db.assignments.find((a) => a.id === 'as-r1');
   const col = !user ? 'guest' : user.role;
 
   const checks: { label: string; ok: boolean }[] = [
@@ -38,6 +39,10 @@ export function PermissionsView() {
     { label: 'Xem bài nộp của học viên Đỗ Đăng Khoa', ok: !!sub && can.viewSubmission(db, user, sub) },
     { label: 'Chấm bài của học viên Đỗ Đăng Khoa (khóa Writing)', ok: !!sub && can.grade(db, user, sub) },
     { label: `Thêm, sửa bài giảng khóa "${lr.title}"`, ok: can.editCourseContent(db, user, lr) },
+    { label: 'Xem kho bài tập của trung tâm', ok: can.bankArea(db, user) },
+    { label: `Giao bài cho khóa "${lr.title}"`, ok: can.assign(db, user, lr) },
+    { label: 'Duyệt bài giáo viên đề xuất vào kho chung', ok: can.approveExercise(db, user) },
+    { label: `Làm bài Reading được giao trong khóa "${lr.title}"`, ok: !!readingTask && can.doAssignment(db, user, readingTask) },
     { label: `Xem khóa nháp "${draft.title}"`, ok: can.viewCourse(db, user, draft) },
     { label: 'Ẩn bình luận bị báo cáo', ok: can.moderate(db, user) },
     { label: 'Hoàn tiền đơn hàng', ok: can.manageOrders(db, user) },

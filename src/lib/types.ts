@@ -29,14 +29,6 @@ export interface Module {
   lessons: Lesson[];
 }
 
-export interface Task {
-  id: string;
-  type: 'writing' | 'speaking';
-  title: string;
-  prompt: string;
-  due?: string; // hạn nộp (ISO)
-}
-
 export interface Course {
   id: string;
   slug: string;
@@ -54,7 +46,6 @@ export interface Course {
   schedule: string;
   outcomes: string[];
   modules: Module[];
-  tasks: Task[];
   rating: number;
   students: number;
 }
@@ -115,14 +106,69 @@ export interface Grade {
   annotations?: Annotation[];
 }
 
+/** Dạng bài trong kho: Writing/Speaking do giáo viên chấm, còn lại máy tự chấm */
+export type ExerciseKind = 'writing' | 'speaking' | 'reading' | 'listening' | 'vocab';
+
+/** Một câu hỏi tự chấm: trắc nghiệm, True/False/Not Given hoặc điền từ */
+export interface QuizItem {
+  id: string;
+  kind: 'mcq' | 'tfng' | 'fill';
+  text: string;
+  options?: string[]; // mcq: các phương án; tfng: TRUE/FALSE/NOT GIVEN hoặc YES/NO/NOT GIVEN
+  answer: string; // mcq: chữ cái A, B, C…; tfng: nhãn; fill: các cách viết đúng, cách nhau bởi "/"
+  explain?: string;
+}
+
+export interface Exercise {
+  id: string;
+  title: string;
+  kind: ExerciseKind;
+  subtype: string; // Task 1, Part 2, Section 1, Passage 1, Từ vựng…
+  band: number; // band mục tiêu
+  level: 'easy' | 'medium' | 'hard';
+  topic: string;
+  prompt: string; // đề bài hoặc hướng dẫn làm bài
+  passage?: string; // bài đọc (Reading)
+  transcript?: string; // lời thoại (Listening), mỗi dòng "Người nói: lời thoại"
+  items?: QuizItem[];
+  ownerId: string;
+  /** private: chỉ người tạo; pending: chờ quản trị viên duyệt vào kho chung; shared: mọi giáo viên dùng được */
+  scope: 'private' | 'pending' | 'shared';
+  createdAt: string;
+}
+
+/** Một lần giao bài từ kho cho cả khóa hoặc cho một số học viên */
+export interface Assignment {
+  id: string;
+  exerciseId: string;
+  courseId: string;
+  studentIds: string[] | null; // null: cả lớp
+  due?: string;
+  maxAttempts: number; // 0: không giới hạn
+  timeLimit?: number; // phút
+  note?: string;
+  assignedBy: string;
+  createdAt: string;
+}
+
+export interface AutoResult {
+  correct: number;
+  total: number;
+  band?: number; // Reading/Listening quy đổi theo thang 40 câu
+}
+
 export interface Submission {
   id: string;
   courseId: string;
-  taskId: string;
+  assignmentId: string;
   userId: string;
-  type: 'writing' | 'speaking';
+  type: ExerciseKind;
   text?: string;
   audio?: string; // data URL
+  answers?: Record<string, string>;
+  auto?: AutoResult;
+  seconds?: number; // thời gian làm bài
+  late?: boolean;
   date: string;
   status: 'pending' | 'graded';
   grade?: Grade;
@@ -163,6 +209,8 @@ export interface DB {
   enrollments: Enrollment[];
   orders: Order[];
   questions: Question[];
+  exercises: Exercise[];
+  assignments: Assignment[];
   submissions: Submission[];
   notifications: Notification[];
   logs: LogEntry[];

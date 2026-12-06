@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ClipboardCheck, Eye, MessageCircle, Mic, PenLine, Plus, SquarePen, Trash2, Users } from 'lucide-react';
+import { BookOpen, ClipboardCheck, ClipboardList, Eye, MessageCircle, Mic, PenLine, Plus, SquarePen, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -18,18 +18,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar } from '@/components/site/art';
 import { alertInfo, chipCls, cn, Container, courseProgress, Empty, Gate, LineTabs, listRow, PageHead, Panel, ProgressBar, Stat, STATUS_LABEL, TabCount } from '@/components/site/kit';
 import { AnnotatedEssay, CRITERIA, GradeView, QAPanel } from '@/components/site/learning';
+import { exerciseOfSubmission, isAuto } from '@/lib/exercises';
 import { can } from '@/lib/permissions';
 import { fmtDate, fmtTime, useStore } from '@/lib/store';
 import type { Annotation, Course, Lesson, Submission } from '@/lib/types';
+import { AssignmentTracker, ExerciseBank } from './exercises';
 
-type Tab = 'overview' | 'qa' | 'grade' | 'content' | 'students';
+type Tab = 'overview' | 'qa' | 'grade' | 'bank' | 'assigned' | 'content' | 'students';
 
 function GradeDialog({ s, onClose }: { s: Submission; onClose: () => void }) {
   const { db, actions, toast } = useStore();
   const student = db.users.find((u) => u.id === s.userId);
-  const c = db.courses.find((x) => x.id === s.courseId)!;
-  const task = c.tasks.find((t) => t.id === s.taskId);
-  const keys = CRITERIA[s.type];
+  const task = exerciseOfSubmission(db, s);
+  const keys = CRITERIA[s.type === 'speaking' ? 'speaking' : 'writing'];
   const [scores, setScores] = useState<Record<string, number>>(() => s.grade?.criteria ?? Object.fromEntries(keys.map((k) => [k, 6])));
   const [comment, setComment] = useState(s.grade?.comment ?? '');
   const [annos, setAnnos] = useState<Annotation[]>(s.grade?.annotations ?? []);
@@ -250,7 +251,9 @@ function TeacherPanel() {
   const ids = scoped.map((c) => c.id);
   const questions = db.questions.filter((q) => ids.includes(q.courseId) && !q.hidden);
   const pendingQ = questions.filter((q) => !q.resolved);
-  const subs = db.submissions.filter((s) => ids.includes(s.courseId) && can.viewSubmission(db, user, s));
+  // Tab Chấm bài chỉ gồm Writing và Speaking; bài Reading, Listening, từ vựng đã được máy chấm
+  const subs = db.submissions.filter((s) => ids.includes(s.courseId) && !isAuto(s.type) && can.viewSubmission(db, user, s));
+  const activeAssignments = db.assignments.filter((a) => ids.includes(a.courseId));
   const pendingS = subs.filter((s) => s.status === 'pending');
   const students = db.enrollments.filter((e) => ids.includes(e.courseId));
 
@@ -278,6 +281,8 @@ function TeacherPanel() {
               { id: 'overview', label: 'Tổng quan' },
               { id: 'qa', label: <>Hỏi đáp <TabCount n={pendingQ.length} /></> },
               { id: 'grade', label: <>Chấm bài <TabCount n={pendingS.length} /></> },
+              { id: 'bank', label: 'Kho bài tập' },
+              { id: 'assigned', label: 'Giao bài' },
               { id: 'content', label: 'Bài giảng' },
               { id: 'students', label: 'Học viên' },
             ]}
@@ -287,8 +292,8 @@ function TeacherPanel() {
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Stat icon={<MessageCircle />} value={pendingQ.length} label="Câu hỏi chờ trả lời" onClick={() => setTab('qa')} />
                 <Stat icon={<ClipboardCheck />} value={pendingS.length} label="Bài chờ chấm" onClick={() => setTab('grade')} />
+                <Stat icon={<ClipboardList />} value={activeAssignments.length} label="Bài tập đã giao" onClick={() => setTab('assigned')} />
                 <Stat icon={<Users />} value={students.length} label="Học viên" onClick={() => setTab('students')} />
-                <Stat icon={<BookOpen />} value={scoped.reduce((s, c) => s + c.modules.reduce((a, m) => a + m.lessons.length, 0), 0)} label="Bài giảng" onClick={() => setTab('content')} />
               </div>
               <Panel className="p-[22px]">
                 <h3 className="text-lg">Khóa học được phân công</h3>
@@ -306,7 +311,7 @@ function TeacherPanel() {
                   </div>
                 ))}
               </Panel>
-              <div className={alertInfo}>Phân quyền: bạn chỉ thấy câu hỏi, bài nộp và học viên của các khóa mình phụ trách. Khóa của giáo viên khác không hiển thị và không truy cập được.</div>
+              <div className={alertInfo}>Phân quyền: bạn chỉ thấy câu hỏi, bài nộp và học viên của các khóa mình phụ trách, và chỉ giao bài cho các khóa đó. Trong kho bài tập, bạn thấy bài ở kho chung và bài của chính mình; bài riêng của giáo viên khác không hiển thị.</div>
             </div>
           </TabsContent>
 
@@ -344,7 +349,7 @@ function TeacherPanel() {
                     .map((s) => {
                       const st = db.users.find((u) => u.id === s.userId);
                       const c = db.courses.find((x) => x.id === s.courseId)!;
-                      const t = c.tasks.find((x) => x.id === s.taskId);
+                      const t = exerciseOfSubmission(db, s);
                       return (
                         <div className={cn(listRow, 'px-[18px]')} key={s.id}>
                           {s.type === 'writing' ? <PenLine className="size-[18px] shrink-0" /> : <Mic className="size-[18px] shrink-0" />}
@@ -375,6 +380,14 @@ function TeacherPanel() {
                     </Panel>
                   ))}
             </div>
+          </TabsContent>
+
+          <TabsContent value="bank" className="pt-[22px] text-[15.5px]">
+            <ExerciseBank onAssigned={() => setTab('assigned')} />
+          </TabsContent>
+
+          <TabsContent value="assigned" className="pt-[22px] text-[15.5px]">
+            <AssignmentTracker courseIds={ids} onGrade={setGrading} onPick={() => setTab('bank')} />
           </TabsContent>
 
           <TabsContent value="content" className="pt-[22px] text-[15.5px]">
