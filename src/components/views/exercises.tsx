@@ -620,9 +620,9 @@ export function ExerciseBank({ onAssigned }: { onAssigned?: () => void }) {
             const editable = can.editExercise(db, user, e);
             return (
               <Panel as="article" key={e.id} className={cn('flex min-w-0 flex-col gap-2 p-[18px]', e.scope === 'pending' && admin && 'border-[#f1df8a] bg-hl-paper/40')}>
-                <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                  <KindIcon kind={e.kind} className="size-4" />
-                  <span className="min-w-0 truncate">
+                <div className="flex items-start gap-2 text-[13px] text-muted-foreground">
+                  <KindIcon kind={e.kind} className="mt-0.5 size-4" />
+                  <span className="min-w-0 leading-snug">
                     <b className="font-medium text-ink">{KIND_LABEL[e.kind]}</b> · {e.subtype} · Band {e.band.toFixed(1)} · {LEVEL_LABEL[e.level]}
                   </span>
                   <Badge variant={SCOPE[e.scope].tone} className="ml-auto shrink-0">
@@ -1119,7 +1119,7 @@ function AssignDialog({ e, onClose, onDone }: { e: Exercise; onClose: () => void
               </Field>
             </div>
             <Field label="Lời nhắn cho học viên (không bắt buộc)" htmlFor="as-note">
-              <Textarea id="as-note" rows={2} className="font-hand text-lg leading-snug text-pen" value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="Ví dụ: Làm trước buổi học thứ 4 nhé" />
+              <Textarea id="as-note" rows={2} className="font-hand text-lg leading-snug text-pen md:text-lg" value={note} onChange={(ev) => setNote(ev.target.value)} placeholder="Ví dụ: Làm trước buổi học thứ 4 nhé" />
             </Field>
             <Button className="w-full" onClick={save}>
               <Send /> Giao bài và gửi thông báo

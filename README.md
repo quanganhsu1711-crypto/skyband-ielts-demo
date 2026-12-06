@@ -23,10 +23,11 @@ Mở trên máy tính hoặc điện thoại, không cần cài đặt. Đổi v
 | Trang công khai | Trang chủ có tờ bài Writing được chữa bút đỏ, thước band 0–9 để chọn khóa theo trình độ, danh sách khóa học, giáo viên |
 | Bài test đầu vào | 10 câu, ra band ước tính, gợi ý khóa phù hợp, form nhận tư vấn |
 | Mua khóa học | Giỏ hàng, chuyển khoản QR có mã đơn riêng, nút sao chép thông tin, trạng thái chờ ngân hàng xác nhận |
-| Học viên | Dashboard "Tiếp tục học", bài giảng video có tốc độ phát và watermark, hỏi đáp với giáo viên, nộp bài Writing, ghi âm Speaking |
+| Học viên | Dashboard "Tiếp tục học", bài giảng video có tốc độ phát và watermark, hỏi đáp với giáo viên, làm bài được giao có tính giờ, nộp Writing, ghi âm Speaking, xem điểm tự chấm và đáp án |
 | Giáo viên | Trả lời câu hỏi, chấm bài theo 4 tiêu chí IELTS, bôi đen đoạn văn để ghi chú bút đỏ ngay trên bài, quản lý bài giảng |
+| Kho bài tập và giao bài | Kho đề Writing, Speaking, Reading, Listening, từ vựng; lọc theo kỹ năng, band, chủ đề; dán câu hỏi từ Excel; giao cho cả lớp hoặc từng học viên với hạn nộp, số lượt, thời gian; Reading, Listening, từ vựng được máy chấm và quy đổi band; theo dõi ai đã nộp và nhắc học viên chưa nộp; quản trị viên duyệt bài vào kho chung |
 | Quản trị | Danh sách cần tư vấn, người dùng và phân quyền, khóa học, đơn hàng và hoàn tiền, kiểm duyệt bình luận, nhật ký hoạt động |
-| Phân quyền | 4 vai trò: khách, học viên, giáo viên, quản trị viên. Giáo viên chỉ quản lý khóa được phân công |
+| Phân quyền | 4 vai trò: khách, học viên, giáo viên, quản trị viên. Giáo viên chỉ quản lý và giao bài cho khóa được phân công |
 
 ## Chạy thử trên máy (dành cho lập trình viên)
 

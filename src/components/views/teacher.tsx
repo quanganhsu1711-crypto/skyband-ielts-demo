@@ -83,7 +83,7 @@ function GradeDialog({ s, onClose }: { s: Submission; onClose: () => void }) {
               <Label htmlFor="comment" className="text-sm font-medium text-graphite">
                 Nhận xét chung cho học viên
               </Label>
-              <Textarea id="comment" className="font-hand text-lg leading-snug text-pen" rows={5} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Điểm mạnh, lỗi cần sửa, gợi ý cải thiện" />
+              <Textarea id="comment" className="font-hand text-lg leading-snug text-pen md:text-lg" rows={5} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Điểm mạnh, lỗi cần sửa, gợi ý cải thiện" />
             </div>
             <p className="mt-2 text-[12.5px] text-muted-foreground">{annos.length} chú thích bút đỏ trên bài. Học viên thấy chúng ngay trên đoạn văn tương ứng.</p>
             <Button className="w-full" onClick={save}>
